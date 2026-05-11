@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام معالجة الغياب</title>
+    
+    <meta name="theme-color" content="#1e3a8a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <link rel="icon" sizes="192x192" href="https://cdn-icons-png.flaticon.com/512/2662/2662250.png">
+    <link rel="manifest" href='data:application/manifest+json,{"name":"نظام معالجة الغياب","short_name":"المعالجة","start_url":".","display":"standalone","background_color":"#ffffff","theme_color":"#1e3a8a","icons":[{"src":"https://cdn-icons-png.flaticon.com/512/2662/2662250.png","sizes":"192x192","type":"image/png"}]}'>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <style>
+        :root { --primary: #1e3a8a; --accent: #d97706; --success: #059669; --danger: #e11d48; --bg: #f8fafc; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background-color: var(--bg); padding: 15px; text-align: right; margin: 0; }
+        .container { max-width: 950px; margin: auto; background: white; padding: 20px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); border-top: 8px solid var(--primary); }
+        
+        #installBanner {
+            display: none;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .btn-install-now {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .grid-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
+        .full-width { grid-column: span 2; }
+        label { font-weight: bold; color: var(--primary); display: block; margin-bottom: 5px; font-size: 14px; }
+        input, select { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; font-size: 14px; }
+        input[readonly] { background-color: #f1f5f9; color: #334155; }
+        .dynamic-field { display: none; background: #fff9db; padding: 15px; border-radius: 10px; border: 1px solid #fab005; margin-top: 10px; }
+        .btn-box { margin-top: 25px; display: flex; gap: 10px; border-top: 2px solid #eee; padding-top: 20px; flex-wrap: wrap; }
+        button.action-btn { flex: 1; min-width: 130px; padding: 15px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; color: white; font-size: 15px; }
+        .btn-add { background: var(--accent); }
+        .btn-pdf { background: var(--success); }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 13px; }
+        table, th, td { border: 1px solid #ddd; text-align: center; padding: 10px; }
+        th { background: #1e3a8a; color: white; }
+        .btn-delete { background: var(--danger); color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; }
+        
+        .pdf-header { display: none; text-align: center; margin-bottom: 20px; border-bottom: 2px solid #1e3a8a; padding-bottom: 10px; }
+        
+        @media (max-width: 600px) {
+            .grid-row { grid-template-columns: 1fr; }
+            button.action-btn { width: 100%; flex: none; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container" id="mainContainer">
+    <div id="installBanner">
+        <p style="margin:0; color:#1e40af; font-weight:bold;">هل تود إضافة النظام كتطبيق على هاتفك؟</p>
+        <button class="btn-install-now" id="btnInstall">تثبيت الآن على الجهاز</button>
+    </div>
+
+    <div id="pdfHeader" class="pdf-header">
+        <h2>كشف معالجة غياب موظفي قسم تقويم مواد العلوم التطبيقية</h2>
+    </div>
+
+    <h2 style="text-align:center; color:var(--primary); font-size: 18px; margin-bottom: 20px;">معالجة غياب موظفي قسم تقويم مواد العلوم التطبيقية</h2>
+
+    <div id="employeeInfoSection">
+        <div class="grid-row">
+            <div class="full-width">
+                <label>اسم الموظف:</label>
+                <select id="empName" onchange="autoFill()">
+                    <option value="">-- اختر الموظف --</option>
+                    <option value="ياسر بن سالمين مقدم الرئيسي">ياسر بن سالمين مقدم الرئيسي</option>
+                    <option value="ناصر بن علي العميري">ناصر بن علي العميري</option>
+                    <option value="عبد الباقي الغزلاني">عبد الباقي الغزلاني</option>
+                </select>
+            </div>
+        </div>
+        <div class="grid-row">
+            <div><label>رقم الملف:</label><input type="text" id="fileId" readonly></div>
+            <div><label>الوظيفة:</label><input type="text" id="job" readonly></div>
+        </div>
+        <div class="grid-row">
+            <div><label>القسم:</label><input type="text" id="dept" readonly></div>
+            <div><label>الدائرة:</label><input type="text" id="section" readonly></div>
+        </div>
+    </div>
+
+    <hr style="margin: 20px 0; opacity: 0.2;">
+
+    <div id="inputSection">
+        <div class="grid-row">
+            <div>
+                <label>سبب الغياب:</label>
+                <select id="reason" onchange="checkLogic()">
+                    <option value="">-- اختر السبب --</option>
+                    <option value="إجازة إعتيادية">إجازة إعتيادية</option>
+                    <option value="إجازة طارئة">إجازة طارئة</option>
+                    <option value="إجازة مرضية">إجازة مرضية</option>
+                    <option value="إجازة أبوة">إجازة أبوة</option>
+                    <option value="العمل عن بعد">العمل عن بعد</option>
+                    <option value="زيارة ميدانية">زيارة ميدانية</option>
+                    <option value="مرافقة لجنة وزارية">مرافقة لجنة وزارية</option>
+                    <option value="المشاركة في عملية الفحص والتدقيق النهائي">المشاركة في عملية الفحص والتدقيق النهائي</option>
+                    <option value="حضور مشغل">حضور مشغل</option>
+                    <option value="مهمة رسمية">مهمة رسمية</option>
+                    <option value="إنصراف مبكر">إنصراف مبكر</option>
+                    <option value="ظروف مناخية">ظروف مناخية</option>
+                </select>
+            </div>
+            <div><label>التاريخ:</label><input type="date" id="date"></div>
+        </div>
+        <div id="schoolBox" class="dynamic-field"><label>اسم المدرسة المعنية:</label><input type="text" id="schoolName"></div>
+        <div id="taskBox" class="dynamic-field"><label>اسم المشغل / المهمة والمكان:</label><input type="text" id="taskDetail"></div>
+
+        <div class="btn-box">
+            <button class="action-btn btn-add" onclick="saveToTable()">حفظ المعالجة وتخزينها</button>
+            <button class="action-btn btn-pdf" onclick="exportToPDF()">استخراج كشف PDF</button>
+        </div>
+    </div>
+
+    <div id="tableContainer">
+        <table id="previewTable" style="display:none; margin-top: 25px;">
+            <thead>
+                <tr>
+                    <th>التاريخ</th>
+                    <th>السبب</th>
+                    <th>التفاصيل</th>
+                    <th class="no-print">حذف</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    const staffDB = {
+        "ياسر بن سالمين مقدم الرئيسي": { id: "1694703", job: "رئيس قسم", dept: "قسم تقويم مواد العلوم التطبيقية", section: "دائرة القياس والتقويم التربوي" },
+        "ناصر بن علي العميري": { id: "16113833", job: "اخصائي تقويم تربوي لمادة الرياضيات", dept: "قسم تقويم مواد العلوم التطبيقية", section: "دائرة القياس والتقويم التربوي" },
+        "عبد الباقي الغزلاني": { id: "16165391", job: "اخصائي تقويم تربوي لمادة الفيزياء", dept: "قسم تقويم مواد العلوم التطبيقية", section: "دائرة القياس والتقويم التربوي" }
+    };
+    let entries = [];
+
+    window.onload = function() {
+        const savedData = localStorage.getItem('attendanceEntries');
+        if (savedData) { entries = JSON.parse(savedData); renderTable(); }
+    };
+
+    function autoFill() {
+        const name = document.getElementById("empName").value;
+        if(staffDB[name]) {
+            document.getElementById("fileId").value = staffDB[name].id;
+            document.getElementById("job").value = staffDB[name].job;
+            document.getElementById("dept").value = staffDB[name].dept;
+            document.getElementById("section").value = staffDB[name].section;
+        }
+    }
+
+    function checkLogic() {
+        const r = document.getElementById("reason").value;
+        document.getElementById("schoolBox").style.display = (r === "زيارة ميدانية" || r === "مرافقة لجنة وزارية") ? "block" : "none";
+        document.getElementById("taskBox").style.display = (r === "حضور مشغل" || r === "مهمة رسمية") ? "block" : "none";
+    }
+
+    function saveToTable() {
+        const name = document.getElementById("empName").value;
+        const reason = document.getElementById("reason").value;
+        const date = document.getElementById("date").value;
+        if(!name || !reason || !date) { alert("يرجى ملء البيانات أولاً"); return; }
+        let detail = "---";
+        if(document.getElementById("schoolBox").style.display === "block") detail = document.getElementById("schoolName").value;
+        else if(document.getElementById("taskBox").style.display === "block") detail = document.getElementById("taskDetail").value;
+        entries.push({ date: date, reason: reason, detail: detail || "---" });
+        localStorage.setItem('attendanceEntries', JSON.stringify(entries));
+        renderTable();
+        alert("تم الحفظ بنجاح.");
+    }
+
+    function renderTable() {
+        const tbody = document.getElementById("tableBody");
+        tbody.innerHTML = "";
+        entries.forEach((e, i) => {
+            tbody.innerHTML += `<tr><td>${e.date}</td><td>${e.reason}</td><td>${e.detail}</td><td class="no-print"><button class="btn-delete" onclick="deleteEntry(${i})">حذف</button></td></tr>`;
+        });
+        document.getElementById("previewTable").style.display = entries.length > 0 ? "table" : "none";
+    }
+
+    function deleteEntry(i) {
+        if(confirm("حذف؟")) { entries.splice(i, 1); localStorage.setItem('attendanceEntries', JSON.stringify(entries)); renderTable(); }
+    }
+
+    function exportToPDF() {
+        const element = document.getElementById("mainContainer");
+        const pdfHeader = document.getElementById("pdfHeader");
+        const inputSection = document.getElementById("inputSection");
+        const banner = document.getElementById("installBanner");
+        banner.style.display = "none";
+        inputSection.style.display = "none";
+        pdfHeader.style.display = "block";
+        document.querySelectorAll('.no-print').forEach(e => e.style.display = 'none');
+
+        const opt = { margin: 0.3, filename: 'كشف_المعالجة.pdf', html2canvas: { scale: 2 }, jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' } };
+        html2pdf().set(opt).from(element).save().then(() => {
+            inputSection.style.display = "block";
+            pdfHeader.style.display = "none";
+            document.querySelectorAll('.no-print').forEach(e => e.style.display = 'table-cell');
+        });
+    }
+
+    let deferredPrompt;
+    const installBanner = document.getElementById('installBanner');
+    const btnInstall = document.getElementById('btnInstall');
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        installBanner.style.display = 'block';
+    });
+
+    btnInstall.addEventListener('click', async () => {
+        if (deferredPrompt) {
+            deferredPrompt.prompt();
+            const { outcome } = await deferredPrompt.userChoice;
+            installBanner.style.display = 'none';
+            deferredPrompt = null;
+        }
+    });
+
+    window.addEventListener('appinstalled', () => {
+        installBanner.style.display = 'none';
+    });
+</script>
+</body>
+</html>
